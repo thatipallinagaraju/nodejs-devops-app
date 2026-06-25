@@ -1,74 +1,39 @@
 pipeline {
+    agent any
 
-agent any
+    environment {
+        AWS_REGION = 'us-east-1'
+        ECR_REPO = 'devops-app'
+    }
 
-environment {
+    stages {
 
-AWS_REGION='us-east-1'
+        stage('Build Image') {
+            steps {
+                sh 'docker build -t devops-app .'
+            }
+        }
 
-ACCOUNT_ID='123456789012'
+        stage('Login ECR') {
+            steps {
+                sh '''
+                aws ecr get-login-password --region us-east-1 | \
+                docker login \
+                --username AWS \
+                --password-stdin \
+                <448049807280>.dkr.ecr.us-east-1.amazonaws.com
+                '''
+            }
+        }
 
-IMAGE_NAME='devops-app'
+        stage('Push Image') {
+            steps {
+                sh '''
+                docker tag devops-app:latest <448049807280>.dkr.ecr.us-east-1.amazonaws.com/devops-app:latest
 
-ECR_REPO="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${IMAGE_NAME}"
-
-}
-
-stages {
-
-stage('Clone') {
-
-steps {
-git 'https://github.com/username/nodejs-devops-app.git'
-}
-}
-
-stage('Build Image') {
-
-steps {
-sh 'docker build -t devops-app .'
-}
-}
-
-stage('Login ECR') {
-
-steps {
-
-sh '''
-aws ecr get-login-password \
---region $AWS_REGION | docker login \
---username AWS \
---password-stdin \
-$ECR_REPO
-'''
-}
-}
-
-stage('Push Image') {
-
-steps {
-
-sh '''
-docker tag devops-app:latest $ECR_REPO:latest
-
-docker push $ECR_REPO:latest
-'''
-}
-}
-
-stage('Deploy ECS') {
-
-steps {
-
-sh '''
-aws ecs update-service \
---cluster devops-cluster \
---service devops-service \
---force-new-deployment
-'''
-}
-}
-
-}
-
+                docker push <448049807280>.dkr.ecr.us-east-1.amazonaws.com/devops-app:latest
+                '''
+            }
+        }
+    }
 }
