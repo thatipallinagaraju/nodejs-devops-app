@@ -3,6 +3,7 @@ pipeline {
 
     environment {
         AWS_REGION = 'us-east-1'
+        ACCOUNT_ID = '448049807280'
         ECR_REPO = 'devops-app'
     }
 
@@ -17,11 +18,7 @@ pipeline {
         stage('Login ECR') {
             steps {
                 sh '''
-                aws ecr get-login-password --region us-east-1 | \
-                docker login \
-                --username AWS \
-                --password-stdin \
-                <448049807280>.dkr.ecr.us-east-1.amazonaws.com
+                aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
                 '''
             }
         }
@@ -29,9 +26,9 @@ pipeline {
         stage('Push Image') {
             steps {
                 sh '''
-                docker tag devops-app:latest <448049807280>.dkr.ecr.us-east-1.amazonaws.com/devops-app:latest
+                docker tag devops-app:latest $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:latest
 
-                docker push <448049807280>.dkr.ecr.us-east-1.amazonaws.com/devops-app:latest
+                docker push $ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPO:latest
                 '''
             }
         }
